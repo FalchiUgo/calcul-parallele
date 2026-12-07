@@ -6,22 +6,20 @@
 #include "utilitaires.h"
 #include "reference.h"
 #include "validation.h"
+#include "donnees.h"
 
 
 int valider_algorithmes(void)
 {
-    int64_t A[MAT_DIM][MAT_DIM];
-    int64_t B[MAT_DIM][MAT_DIM];
-    int64_t v[MAT_DIM];
+    Donnees *d = allouer_donnees();
 
-    int64_t res_MV[MAT_DIM];
-    int64_t ref_MV[MAT_DIM];
+    if (d == NULL) {
 
-    int64_t res_VM[MAT_DIM];
-    int64_t ref_VM[MAT_DIM];
+        fprintf(stderr, "Erreur d'allocation memoire.\n");
 
-    int64_t res_MM[MAT_DIM][MAT_DIM];
-    int64_t ref_MM[MAT_DIM][MAT_DIM];
+        return 0;
+    }
+
 
     int erreurs_MV = 0;
     int erreurs_VM = 0;
@@ -29,60 +27,83 @@ int valider_algorithmes(void)
 
     srand(VALIDATION_SEED);
 
+
     printf("\n=== VALIDATION INITIALE ===\n");
 
     printf("Dimension : %d\n", MAT_DIM);
     printf("Echantillons : %d\n", VALIDATION_SAMPLES);
 
+
     for (int e = 0; e < VALIDATION_SAMPLES; e++) {
 
-        /* Generation des donnees */
-
-        generer_matrice(A);
-        generer_matrice(B);
-        generer_vecteur(v);
+        generer_donnees(d);
 
 
-        /* Calcul des references */
+        /* Matrice-vecteur */
 
-        if (!reference_matrice_vecteur(A, v, ref_MV) ||
-            !reference_vecteur_matrice(v, A, ref_VM) ||
-            !reference_matrice_matrice(A, B, ref_MM)) {
+        if (!reference_matrice_vecteur(
+                d->A, d->v, d->ref_vecteur)) {
 
-            fprintf(stderr,
-                    "Reference non representable : test %d\n",
-                    e + 1);
+            fprintf(stderr, "Erreur de reference MV.\n");
+
+            liberer_donnees(d);
 
             return 0;
         }
 
+        produit_matrice_vecteur(
+            d->A, d->v, d->res_vecteur);
 
-        /* Execution de nos algorithmes */
-
-        produit_matrice_vecteur(A, v, res_MV);
-
-        produit_vecteur_matrice(v, A, res_VM);
-
-        produit_matrice_matrice(A, B, res_MM);
-
-
-        /* Comparaison des resultats */
-
-        if (!comparer_vecteurs(res_MV, ref_MV)) {
+        if (!comparer_vecteurs(
+                d->res_vecteur, d->ref_vecteur)) {
 
             erreurs_MV++;
 
             printf("Erreur MV : test %d\n", e + 1);
         }
 
-        if (!comparer_vecteurs(res_VM, ref_VM)) {
+
+        /* Vecteur-matrice */
+
+        if (!reference_vecteur_matrice(
+                d->v, d->A, d->ref_vecteur)) {
+
+            fprintf(stderr, "Erreur de reference VM.\n");
+
+            liberer_donnees(d);
+
+            return 0;
+        }
+
+        produit_vecteur_matrice(
+            d->v, d->A, d->res_vecteur);
+
+        if (!comparer_vecteurs(
+                d->res_vecteur, d->ref_vecteur)) {
 
             erreurs_VM++;
 
             printf("Erreur VM : test %d\n", e + 1);
         }
 
-        if (!comparer_matrices(res_MM, ref_MM)) {
+
+        /* Matrice-matrice */
+
+        if (!reference_matrice_matrice(
+                d->A, d->B, d->ref_matrice)) {
+
+            fprintf(stderr, "Erreur de reference MM.\n");
+
+            liberer_donnees(d);
+
+            return 0;
+        }
+
+        produit_matrice_matrice(
+            d->A, d->B, d->res_matrice);
+
+        if (!comparer_matrices(
+                d->res_matrice, d->ref_matrice)) {
 
             erreurs_MM++;
 
@@ -90,8 +111,6 @@ int valider_algorithmes(void)
         }
     }
 
-
-    /* Bilan de la validation */
 
     printf("\n=== RESULTATS ===\n");
 
@@ -106,6 +125,9 @@ int valider_algorithmes(void)
     printf("Matrice-matrice : %d/%d tests reussis\n",
            VALIDATION_SAMPLES - erreurs_MM,
            VALIDATION_SAMPLES);
+
+
+    liberer_donnees(d);
 
 
     return erreurs_MV == 0 &&

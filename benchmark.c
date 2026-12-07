@@ -8,6 +8,7 @@
 #include "utilitaires.h"
 #include "reference.h"
 #include "benchmark.h"
+#include "donnees.h"
 
 #include "Ressources/ccount.h"
 
@@ -21,22 +22,6 @@ typedef enum {
 } Operation;
 
 
-/* Regroupement des donnees */
-
-typedef struct {
-
-    int64_t A[MAT_DIM][MAT_DIM];
-    int64_t B[MAT_DIM][MAT_DIM];
-
-    int64_t v[MAT_DIM];
-
-    int64_t res_vecteur[MAT_DIM];
-    int64_t ref_vecteur[MAT_DIM];
-
-    int64_t res_matrice[MAT_DIM][MAT_DIM];
-    int64_t ref_matrice[MAT_DIM][MAT_DIM];
-
-} Donnees;
 
 
 /* Nom de l'operation */
@@ -60,14 +45,6 @@ static const char *nom_operation(Operation op)
 }
 
 
-/* Generation des donnees */
-
-static void generer_donnees(Donnees *d)
-{
-    generer_matrice(d->A);
-    generer_matrice(d->B);
-    generer_vecteur(d->v);
-}
 
 
 /* Calcul de la reference FLINT */
@@ -310,7 +287,7 @@ static int benchmark_operation(Operation op, Donnees *d)
 
 int lancer_benchmarks(void)
 {
-    Donnees *d = malloc(sizeof *d);
+    Donnees *d = allouer_donnees();
 
     if (d == NULL) {
 
@@ -335,7 +312,7 @@ int lancer_benchmarks(void)
         benchmark_operation(MM, d);
 
 
-    free(d);
+    liberer_donnees(d);
 
     return succes;
 }

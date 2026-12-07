@@ -47,7 +47,8 @@ SOURCES = main.c \
           utilitaires.c \
           reference.c \
           validation.c \
-          benchmark.c
+          benchmark.c \
+          donnees.c
 
 OBJECTS = $(SOURCES:%.c=$(BUILD_DIR)/%.o)
 
