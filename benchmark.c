@@ -10,7 +10,7 @@
 #include "benchmark.h"
 #include "donnees.h"
 
-#include "Ressources/ccount.h"
+#include "chronometrage.h"
 
 
 /* Identification des operations */
@@ -107,36 +107,36 @@ static unsigned long long mesurer_operation(
 
         case MV:
 
-            STAMP(debut);
+            CHRONO_DEBUT(debut);
 
             produit_matrice_vecteur(
                 d->A, d->v, d->res_vecteur);
 
-            STAMP(fin);
+            CHRONO_FIN(fin);
 
             break;
 
 
         case VM:
 
-            STAMP(debut);
+            CHRONO_DEBUT(debut);
 
             produit_vecteur_matrice(
                 d->v, d->A, d->res_vecteur);
 
-            STAMP(fin);
+            CHRONO_FIN(fin);
 
             break;
 
 
         case MM:
 
-            STAMP(debut);
+            CHRONO_DEBUT(debut);
 
             produit_matrice_matrice(
                 d->A, d->B, d->res_matrice);
 
-            STAMP(fin);
+            CHRONO_FIN(fin);
 
             break;
 
@@ -304,6 +304,7 @@ int lancer_benchmarks(void)
     printf("Repetitions : %d\n", BENCH_REPETITIONS);
     printf("Echantillons: %d\n", BENCH_SAMPLES);
     printf("Graine      : %d\n", BENCH_SEED);
+    printf("Chronometrage : %s\n", nom_chronometrage());
 
 
     int succes =

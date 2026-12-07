@@ -5,6 +5,7 @@ CC = gcc
 N ?= 2
 OPT ?= -O0
 EXTRA ?=
+CHRONO ?= 1
 
 # Configuration de la validation
 
@@ -28,14 +29,18 @@ CPPFLAGS = -DMAT_DIM=$(N) \
            -DBENCH_WARMUP=$(WARMUP) \
            -DBENCH_REPETITIONS=$(REPETITIONS) \
            -DBENCH_SAMPLES=$(SAMPLES) \
-           -DBENCH_SEED=$(SEED)
+           -DBENCH_SEED=$(SEED) \
+           -DCHRONO_MODE=$(CHRONO)
 
 LDLIBS = -lflint
 
+# Identification de la configuration de compilation
+
+CONFIG_ID := $(shell printf '%s\n' "$(CC)" "$(CFLAGS)" "$(CPPFLAGS)" | sha256sum | cut -c1-16)
+
 # Repertoires
 
-BUILD_DIR = build/N$(N)_$(OPT)_$(EXTRA)_V$(VALIDATION_SAMPLES)_VS$(VALIDATION_SEED)_W$(WARMUP)_R$(REPETITIONS)_E$(SAMPLES)_S$(SEED)
-
+BUILD_DIR = build/N$(N)_$(CONFIG_ID)
 BIN_DIR = bin
 
 TARGET = $(BIN_DIR)/test_calcul
@@ -78,12 +83,15 @@ info:
 	@echo "Dimension             : $(N)"
 	@echo "Optimisation          : $(OPT)"
 	@echo "Options               : $(EXTRA)"
+	@echo "Chronometrage         : $(CHRONO)"
 	@echo "Tests de validation   : $(VALIDATION_SAMPLES)"
 	@echo "Graine de validation  : $(VALIDATION_SEED)"
 	@echo "Chauffage             : $(WARMUP)"
 	@echo "Repetitions           : $(REPETITIONS)"
 	@echo "Echantillons          : $(SAMPLES)"
 	@echo "Graine du benchmark   : $(SEED)"
+	@echo "Configuration         : $(CONFIG_ID)"
+	@echo "Repertoire            : $(BUILD_DIR)"
 
 clean:
 	rm -rf build bin
