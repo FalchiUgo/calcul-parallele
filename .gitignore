@@ -1,0 +1,22 @@
+# Repertoires de compilation
+build/
+bin/
+
+# Fichiers objets et dependances
+*.o
+*.d
+
+# Executables de test
+/test_calcul
+/test_flint
+/test_stamp
+/test_stamp_O3
+/test_mesure_*
+
+# Executable fourni dans les ressources
+/Ressources/multMultiPrecision
+
+# Fichiers temporaires
+*.tmp
+*.swp
+*~
