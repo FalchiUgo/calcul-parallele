@@ -4,8 +4,9 @@
 #include <stdint.h>
 #include <inttypes.h>
 
+
 /* =========================================
-   Types numeriques disponibles
+   Types numeriques
    ========================================= */
 
 #define TYPE_INT64  1
@@ -109,6 +110,49 @@
 
 
 /* =========================================
+   Selection des algorithmes
+   ========================================= */
+
+#ifndef ALGO_SELECTION
+#define ALGO_SELECTION "all"
+#endif
+
+
+/* =========================================
+   Metadonnees de compilation
+   ========================================= */
+
+#ifndef NOM_COMPILATEUR
+#define NOM_COMPILATEUR "gcc"
+#endif
+
+#ifndef NOM_OPTIMISATION
+#define NOM_OPTIMISATION "-O0"
+#endif
+
+#ifndef OPTIONS_SUPPLEMENTAIRES
+#define OPTIONS_SUPPLEMENTAIRES ""
+#endif
+
+#ifndef IDENTIFIANT_CONFIG
+#define IDENTIFIANT_CONFIG "inconnue"
+#endif
+
+
+/* =========================================
+   Export CSV
+   ========================================= */
+
+#ifndef CSV_ENABLED
+#define CSV_ENABLED 1
+#endif
+
+#ifndef CSV_PATH
+#define CSV_PATH "resultats/performances.csv"
+#endif
+
+
+/* =========================================
    Verification des parametres
    ========================================= */
 
@@ -134,6 +178,10 @@
 
 #if REFERENCE_MODE < REF_LIBRARY || REFERENCE_MODE > REF_HYBRID
 #error "Mode de reference invalide"
+#endif
+
+#if CSV_ENABLED != 0 && CSV_ENABLED != 1
+#error "CSV_ENABLED doit valoir 0 ou 1"
 #endif
 
 #endif

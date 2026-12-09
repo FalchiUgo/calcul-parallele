@@ -3,143 +3,84 @@
 #include <limits.h>
 
 #include "config.h"
-#include "algorithmes.h"
+#include "catalogue.h"
+#include "donnees.h"
 #include "utilitaires.h"
 #include "reference_benchmark.h"
-#include "benchmark.h"
-#include "donnees.h"
 #include "chronometrage.h"
+#include "resultats.h"
+#include "benchmark.h"
 
 
-typedef enum {
-    MV,
-    VM,
-    MM
-} Operation;
+/* =========================================
+   Calcul de la reference
+   ========================================= */
 
-
-static const char *nom_operation(Operation op)
-{
-    switch (op) {
-
-        case MV:
-            return "Matrice-vecteur";
-
-        case VM:
-            return "Vecteur-matrice";
-
-        case MM:
-            return "Matrice-matrice";
-
-        default:
-            return "Operation inconnue";
-    }
-}
-
-
-static int calculer_reference(Operation op, Donnees *d)
+static int calculer_reference(
+    Operation op,
+    Donnees *d)
 {
     switch (op) {
 
         case MV:
 
             return reference_bench_mv(
-                d->A, d->v, d->ref_vecteur);
+                d->A,
+                d->v,
+                d->ref_vecteur
+            );
 
         case VM:
 
             return reference_bench_vm(
-                d->v, d->A, d->ref_vecteur);
+                d->v,
+                d->A,
+                d->ref_vecteur
+            );
 
         case MM:
 
             return reference_bench_mm(
-                d->A, d->B, d->ref_matrice);
+                d->A,
+                d->B,
+                d->ref_matrice
+            );
 
         default:
+
             return 0;
     }
 }
 
 
-static void executer_operation(Operation op, Donnees *d)
-{
-    switch (op) {
+/* =========================================
+   Chronometrage generique
+   ========================================= */
 
-        case MV:
-
-            produit_matrice_vecteur(
-                d->A, d->v, d->res_vecteur);
-
-            break;
-
-        case VM:
-
-            produit_vecteur_matrice(
-                d->v, d->A, d->res_vecteur);
-
-            break;
-
-        case MM:
-
-            produit_matrice_matrice(
-                d->A, d->B, d->res_matrice);
-
-            break;
-    }
-}
-
-
-static unsigned long long mesurer_operation(
-    Operation op, Donnees *d)
+static unsigned long long mesurer_algorithme(
+    FonctionAlgorithme fonction,
+    Donnees *d)
 {
     unsigned long long debut;
     unsigned long long fin;
 
-    switch (op) {
+    CHRONO_DEBUT(debut);
 
-        case MV:
+    fonction(d);
 
-            CHRONO_DEBUT(debut);
-
-            produit_matrice_vecteur(
-                d->A, d->v, d->res_vecteur);
-
-            CHRONO_FIN(fin);
-
-            break;
-
-        case VM:
-
-            CHRONO_DEBUT(debut);
-
-            produit_vecteur_matrice(
-                d->v, d->A, d->res_vecteur);
-
-            CHRONO_FIN(fin);
-
-            break;
-
-        case MM:
-
-            CHRONO_DEBUT(debut);
-
-            produit_matrice_matrice(
-                d->A, d->B, d->res_matrice);
-
-            CHRONO_FIN(fin);
-
-            break;
-
-        default:
-            return ULLONG_MAX;
-    }
+    CHRONO_FIN(fin);
 
     return fin - debut;
 }
 
 
-static int verifier_resultat(Operation op, Donnees *d)
+/* =========================================
+   Validation C
+   ========================================= */
+
+static int verifier_resultat(
+    Operation op,
+    Donnees *d)
 {
     switch (op) {
 
@@ -147,54 +88,90 @@ static int verifier_resultat(Operation op, Donnees *d)
         case VM:
 
             return comparer_vecteurs(
-                d->res_vecteur, d->ref_vecteur);
+                d->res_vecteur,
+                d->ref_vecteur
+            );
 
         case MM:
 
             return comparer_matrices(
-                d->res_matrice, d->ref_matrice);
+                d->res_matrice,
+                d->ref_matrice
+            );
 
         default:
+
             return 0;
     }
 }
 
 
-static int benchmark_operation(Operation op, Donnees *d)
+/* =========================================
+   Benchmark d'un algorithme
+   ========================================= */
+
+static int benchmark_algorithme(
+    const Algorithme *algo,
+    Donnees *d)
 {
     double somme_minima = 0.0;
 
     unsigned long long minimum_global = ULLONG_MAX;
+
     unsigned long long maximum_minima = 0;
+
+    FonctionAlgorithme fonction = algo->fonction;
+
+    /*
+     * Chaque algorithme recoit les memes donnees
+     * pour une configuration numerique donnee.
+     */
 
     srand(BENCH_SEED);
 
-    printf("\n=== %s ===\n", nom_operation(op));
+    printf("\n=== %s ===\n", algo->identifiant);
+
+    printf("%s\n", algo->description);
+
 
     for (int e = 0; e < BENCH_SAMPLES; e++) {
 
+        /* Generation des donnees */
+
         generer_donnees(d);
 
-        if (!calculer_reference(op, d)) {
 
-            fprintf(stderr,
-                    "Erreur de reference : echantillon %d\n",
-                    e + 1);
+        /* Calcul de la reference */
+
+        if (!calculer_reference(algo->operation, d)) {
+
+            fprintf(
+                stderr,
+                "Erreur reference : %s, echantillon %d\n",
+                algo->identifiant,
+                e + 1
+            );
 
             return 0;
         }
 
+
+        /* Chauffage des caches */
+
         for (int c = 0; c < BENCH_WARMUP; c++) {
 
-            executer_operation(op, d);
+            fonction(d);
         }
+
+
+        /* Mesures */
 
         unsigned long long minimum = ULLONG_MAX;
 
         for (int r = 0; r < BENCH_REPETITIONS; r++) {
 
             unsigned long long duree =
-                mesurer_operation(op, d);
+                mesurer_algorithme(fonction, d);
 
             if (duree < minimum) {
 
@@ -202,14 +179,23 @@ static int benchmark_operation(Operation op, Donnees *d)
             }
         }
 
-        if (!verifier_resultat(op, d)) {
 
-            fprintf(stderr,
-                    "Resultat incorrect : %s, echantillon %d\n",
-                    nom_operation(op), e + 1);
+        /* Validation C */
+
+        if (!verifier_resultat(algo->operation, d)) {
+
+            fprintf(
+                stderr,
+                "Resultat incorrect : %s, echantillon %d\n",
+                algo->identifiant,
+                e + 1
+            );
 
             return 0;
         }
+
+
+        /* Statistiques */
 
         somme_minima += (double)minimum;
 
@@ -223,11 +209,32 @@ static int benchmark_operation(Operation op, Donnees *d)
             maximum_minima = minimum;
         }
 
-        printf("Echantillon %2d/%d : %llu TSC - OK\n",
-               e + 1,
-               BENCH_SAMPLES,
-               minimum);
+
+        /* Enregistrement CSV */
+
+        if (!enregistrer_resultat(
+                algo,
+                e + 1,
+                minimum)) {
+
+            fprintf(stderr, "Erreur d'ecriture CSV.\n");
+
+            return 0;
+        }
+
+
+        /* Affichage */
+
+        printf(
+            "Echantillon %2d/%d : %llu TSC - OK\n",
+            e + 1,
+            BENCH_SAMPLES,
+            minimum
+        );
     }
+
+
+    /* Statistiques finales */
 
     double moyenne = somme_minima / BENCH_SAMPLES;
 
@@ -243,18 +250,28 @@ static int benchmark_operation(Operation op, Donnees *d)
 }
 
 
+/* =========================================
+   Campagne complete
+   ========================================= */
+
 int lancer_benchmarks(void)
 {
     Donnees *d = allouer_donnees();
 
     if (d == NULL) {
 
-        fprintf(stderr, "Erreur d'allocation memoire.\n");
+        fprintf(stderr, "Erreur d'allocation.\n");
 
         return 0;
     }
 
     printf("\n=== CAMPAGNE DE BENCHMARK ===\n");
+
+    printf("Configuration : %s\n", IDENTIFIANT_CONFIG);
+
+    printf("Compilateur   : %s\n", NOM_COMPILATEUR);
+
+    printf("Version       : %s\n", __VERSION__);
 
     printf("Type          : %s\n", NOM_TYPE);
 
@@ -265,6 +282,13 @@ int lancer_benchmarks(void)
 
     printf("Memoire       : %.2f Kio\n",
            sizeof(Donnees) / 1024.0);
+
+    printf("Optimisation  : %s\n", NOM_OPTIMISATION);
+
+    printf("Options       : %s\n",
+           OPTIONS_SUPPLEMENTAIRES);
+
+    printf("Selection     : %s\n", ALGO_SELECTION);
 
     printf("Chauffage     : %d\n", BENCH_WARMUP);
 
@@ -278,10 +302,43 @@ int lancer_benchmarks(void)
 
     printf("Reference     : %s\n", nom_mode_reference());
 
-    int succes =
-        benchmark_operation(MV, d) &&
-        benchmark_operation(VM, d) &&
-        benchmark_operation(MM, d);
+
+    if (!ouvrir_resultats()) {
+
+        fprintf(stderr, "Impossible d'ouvrir le CSV.\n");
+
+        liberer_donnees(d);
+
+        return 0;
+    }
+
+
+    int succes = 1;
+
+    for (size_t i = 0; i < taille_catalogue; i++) {
+
+        const Algorithme *algo = &catalogue[i];
+
+        if (!algorithme_selectionne(algo)) {
+
+            continue;
+        }
+
+        if (!benchmark_algorithme(algo, d)) {
+
+            succes = 0;
+
+            break;
+        }
+    }
+
+
+    if (!fermer_resultats()) {
+
+        fprintf(stderr, "Erreur de fermeture du CSV.\n");
+
+        succes = 0;
+    }
 
     liberer_donnees(d);
 

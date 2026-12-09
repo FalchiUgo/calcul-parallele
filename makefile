@@ -11,6 +11,11 @@ EXTRA ?=
 CHRONO ?= 1
 REFERENCE ?= hybrid
 
+ALGO ?= all
+
+CSV ?= 1
+OUTPUT ?= resultats/performances.csv
+
 VALIDATION_SAMPLES ?= 10
 VALIDATION_SEED ?= 42
 
@@ -52,7 +57,7 @@ endif
 
 
 # ==========================================
-# Selection du mode de reference
+# Selection de la reference
 # ==========================================
 
 ifeq ($(REFERENCE),library)
@@ -89,7 +94,13 @@ CPPFLAGS = -DMAT_DIM=$(N) \
            -DBENCH_REPETITIONS=$(REPETITIONS) \
            -DBENCH_SAMPLES=$(SAMPLES) \
            -DBENCH_SEED=$(SEED) \
-           -DCHRONO_MODE=$(CHRONO)
+           -DCHRONO_MODE=$(CHRONO) \
+           -DALGO_SELECTION='"$(ALGO)"' \
+           -DNOM_COMPILATEUR='"$(CC)"' \
+           -DNOM_OPTIMISATION='"$(OPT)"' \
+           -DOPTIONS_SUPPLEMENTAIRES='"$(EXTRA)"' \
+           -DCSV_ENABLED=$(CSV) \
+           -DCSV_PATH='"$(OUTPUT)"'
 
 LDLIBS = $(LIB_REFERENCE) -lm
 
@@ -98,7 +109,14 @@ LDLIBS = $(LIB_REFERENCE) -lm
 # Identification de la configuration
 # ==========================================
 
-CONFIG_ID := $(shell printf '%s\n' "$(CC)" "$(CFLAGS)" "$(CPPFLAGS)" | sha256sum | cut -c1-16)
+CONFIG_ID := $(shell printf '%s\n' '$(CC)' '$(CFLAGS)' '$(CPPFLAGS)' '$(LDLIBS)' | sha256sum | cut -c1-16)
+
+CPPFLAGS += -DIDENTIFIANT_CONFIG='"$(CONFIG_ID)"'
+
+
+# ==========================================
+# Repertoires
+# ==========================================
 
 BUILD_DIR = build/$(TYPE)_N$(N)_$(CONFIG_ID)
 
@@ -118,7 +136,9 @@ SOURCES = main.c \
           reference_benchmark.c \
           validation.c \
           benchmark.c \
-          donnees.c
+          donnees.c \
+          catalogue.c \
+          resultats.c
 
 OBJECTS = $(SOURCES:%.c=$(BUILD_DIR)/%.o)
 
@@ -129,7 +149,7 @@ DEPS = $(OBJECTS:.o=.d)
 # Compilation
 # ==========================================
 
-.PHONY: all run clean info FORCE
+.PHONY: all run list clean info FORCE
 
 all: $(TARGET)
 
@@ -154,7 +174,11 @@ $(BIN_DIR):
 # ==========================================
 
 run: all
+	mkdir -p "$(dir $(OUTPUT))"
 	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 ./$(TARGET)
+
+list: all
+	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 ./$(TARGET) --list
 
 
 # ==========================================
@@ -167,6 +191,7 @@ info:
 	@echo "Type                 : $(TYPE)"
 	@echo "Optimisation         : $(OPT)"
 	@echo "Options              : $(EXTRA)"
+	@echo "Algorithmes          : $(ALGO)"
 	@echo "Reference            : $(REFERENCE)"
 	@echo "Chronometrage        : $(CHRONO)"
 	@echo "Validation           : $(VALIDATION_SAMPLES)"
@@ -175,9 +200,16 @@ info:
 	@echo "Repetitions          : $(REPETITIONS)"
 	@echo "Echantillons         : $(SAMPLES)"
 	@echo "Graine benchmark     : $(SEED)"
+	@echo "Export CSV           : $(CSV)"
+	@echo "Fichier CSV          : $(OUTPUT)"
 	@echo "Bibliotheque         : $(LIB_REFERENCE)"
 	@echo "Configuration        : $(CONFIG_ID)"
 	@echo "Repertoire           : $(BUILD_DIR)"
+
+
+# ==========================================
+# Nettoyage
+# ==========================================
 
 clean:
 	rm -rf build bin
