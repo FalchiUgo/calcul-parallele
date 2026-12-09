@@ -12,7 +12,7 @@ bin/
 /test_stamp
 /test_stamp_O3
 /test_mesure_*
-
+/resultats
 # Executable fourni dans les ressources
 /Ressources/multMultiPrecision
 
