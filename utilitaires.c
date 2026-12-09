@@ -1,112 +1,155 @@
-#include "utilitaires.h"
-
 #include <stdio.h>
 #include <stdlib.h>
-#include <inttypes.h>
+#include <math.h>
+#include <float.h>
+
+#include "utilitaires.h"
 
 
-/* ================================================== */
-/*              GENERATION DES DONNEES                */
-/* ================================================== */
+/* =========================================
+   Generation aleatoire
+   ========================================= */
 
-
-/* Generation d'un entier aleatoire entre -100 et 100 */
-
-int64_t random_int64(void)
+scalaire_t random_scalaire(void)
 {
-    return (rand() % 201) - 100;
+#if SCALAR_TYPE == TYPE_UINT64
+
+    return (scalaire_t)(rand() % 101);
+
+#else
+
+    return (scalaire_t)((rand() % 201) - 100);
+
+#endif
 }
 
 
-/* Generation d'un vecteur aleatoire */
-
-void generer_vecteur(int64_t v[MAT_DIM])
+void generer_vecteur(scalaire_t v[MAT_DIM])
 {
     for (int i = 0; i < MAT_DIM; i++) {
-        v[i] = random_int64();
+
+        v[i] = random_scalaire();
     }
 }
 
 
-/* Generation d'une matrice aleatoire */
-
-void generer_matrice(int64_t M[MAT_DIM][MAT_DIM])
+void generer_matrice(scalaire_t M[MAT_DIM][MAT_DIM])
 {
     for (int i = 0; i < MAT_DIM; i++) {
+
         for (int j = 0; j < MAT_DIM; j++) {
-            M[i][j] = random_int64();
+
+            M[i][j] = random_scalaire();
         }
     }
 }
 
 
-/* Generation d'une matrice identite */
-
-void generer_identite(int64_t M[MAT_DIM][MAT_DIM])
+void generer_identite(scalaire_t M[MAT_DIM][MAT_DIM])
 {
     for (int i = 0; i < MAT_DIM; i++) {
+
         for (int j = 0; j < MAT_DIM; j++) {
 
-            if (i == j) {
-                M[i][j] = 1;
-            }
-            else {
-                M[i][j] = 0;
-            }
+            M[i][j] = (i == j) ? 1 : 0;
         }
     }
 }
 
 
-/* ================================================== */
-/*              AFFICHAGE DES DONNEES                 */
-/* ================================================== */
+/* =========================================
+   Affichage
+   ========================================= */
 
-
-/* Affichage d'un vecteur */
-
-void imprimer_vecteur(int64_t v[MAT_DIM])
+void imprimer_vecteur(scalaire_t v[MAT_DIM])
 {
     printf("[ ");
 
     for (int i = 0; i < MAT_DIM; i++) {
-        printf("%" PRId64 " ", v[i]);
+
+        printf(FORMAT_SCALAIRE " ", v[i]);
     }
 
     printf("]\n");
 }
 
 
-/* Affichage d'une matrice */
-
-void imprimer_matrice(int64_t M[MAT_DIM][MAT_DIM])
+void imprimer_matrice(scalaire_t M[MAT_DIM][MAT_DIM])
 {
     for (int i = 0; i < MAT_DIM; i++) {
 
-        printf("| ");
+        printf("[ ");
 
         for (int j = 0; j < MAT_DIM; j++) {
-            printf("%6" PRId64 " ", M[i][j]);
+
+            printf(FORMAT_SCALAIRE " ", M[i][j]);
         }
 
-        printf("|\n");
+        printf("]\n");
     }
 }
 
 
-/* ================================================== */
-/*              COMPARAISON DES DONNEES               */
-/* ================================================== */
+/* =========================================
+   Comparaison de deux scalaires
+   ========================================= */
+
+int comparer_scalaires(scalaire_t a, scalaire_t b)
+{
+#if SCALAR_TYPE == TYPE_INT64 || SCALAR_TYPE == TYPE_UINT64
+
+    return a == b;
+
+#else
+
+    double x = (double)a;
+    double y = (double)b;
+
+    if (!isfinite(x) || !isfinite(y)) {
+
+        return 0;
+    }
+
+#if SCALAR_TYPE == TYPE_FLOAT
+
+    double epsilon = FLT_EPSILON;
+
+#else
+
+    double epsilon = DBL_EPSILON;
+
+#endif
+
+    double difference = fabs(x - y);
+
+    double echelle = fmax(fabs(x), fabs(y));
+
+    double tolerance_absolue =
+        8.0 * epsilon * MAT_DIM * 10000.0;
+
+    double tolerance_relative =
+        8.0 * epsilon * MAT_DIM;
+
+    return difference <=
+           tolerance_absolue +
+           tolerance_relative * echelle;
+
+#endif
+}
 
 
-/* Comparaison de deux vecteurs */
-/* Retourne 1 s'ils sont identiques, 0 sinon */
+/* =========================================
+   Comparaison de vecteurs
+   ========================================= */
 
-int comparer_vecteurs(int64_t v1[MAT_DIM], int64_t v2[MAT_DIM])
+int comparer_vecteurs(
+    scalaire_t v1[MAT_DIM],
+    scalaire_t v2[MAT_DIM])
 {
     for (int i = 0; i < MAT_DIM; i++) {
 
-        if (v1[i] != v2[i]) {
+        if (!comparer_scalaires(v1[i], v2[i])) {
+
             return 0;
         }
     }
@@ -115,17 +158,21 @@ int comparer_vecteurs(int64_t v1[MAT_DIM], int64_t v2[MAT_DIM])
 }
 
 
-/* Comparaison de deux matrices */
-/* Retourne 1 si elles sont identiques, 0 sinon */
+/* =========================================
+   Comparaison de matrices
+   ========================================= */
 
 int comparer_matrices(
-    int64_t M1[MAT_DIM][MAT_DIM],
-    int64_t M2[MAT_DIM][MAT_DIM])
+    scalaire_t M1[MAT_DIM][MAT_DIM],
+    scalaire_t M2[MAT_DIM][MAT_DIM])
 {
     for (int i = 0; i < MAT_DIM; i++) {
+
         for (int j = 0; j < MAT_DIM; j++) {
 
-            if (M1[i][j] != M2[i][j]) {
+            if (!comparer_scalaires(
+                    M1[i][j], M2[i][j])) {
+
                 return 0;
             }
         }

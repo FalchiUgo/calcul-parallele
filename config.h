@@ -1,14 +1,69 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-/* Dimension des matrices */
+#include <stdint.h>
+#include <inttypes.h>
+
+/* =========================================
+   Types numeriques disponibles
+   ========================================= */
+
+#define TYPE_INT64  1
+#define TYPE_UINT64 2
+#define TYPE_FLOAT  3
+#define TYPE_DOUBLE 4
+
+#ifndef SCALAR_TYPE
+#define SCALAR_TYPE TYPE_INT64
+#endif
+
+#if SCALAR_TYPE == TYPE_INT64
+
+    typedef int64_t scalaire_t;
+
+    #define NOM_TYPE "int64"
+    #define FORMAT_SCALAIRE "%" PRId64
+
+#elif SCALAR_TYPE == TYPE_UINT64
+
+    typedef uint64_t scalaire_t;
+
+    #define NOM_TYPE "uint64"
+    #define FORMAT_SCALAIRE "%" PRIu64
+
+#elif SCALAR_TYPE == TYPE_FLOAT
+
+    typedef float scalaire_t;
+
+    #define NOM_TYPE "float"
+    #define FORMAT_SCALAIRE "%.8g"
+
+#elif SCALAR_TYPE == TYPE_DOUBLE
+
+    typedef double scalaire_t;
+
+    #define NOM_TYPE "double"
+    #define FORMAT_SCALAIRE "%.16g"
+
+#else
+
+    #error "Type numerique non supporte"
+
+#endif
+
+
+/* =========================================
+   Dimension
+   ========================================= */
 
 #ifndef MAT_DIM
 #define MAT_DIM 2
 #endif
 
 
-/* Parametres de validation */
+/* =========================================
+   Validation
+   ========================================= */
 
 #ifndef VALIDATION_SAMPLES
 #define VALIDATION_SAMPLES 10
@@ -19,7 +74,9 @@
 #endif
 
 
-/* Parametres du benchmark */
+/* =========================================
+   Benchmark
+   ========================================= */
 
 #ifndef BENCH_WARMUP
 #define BENCH_WARMUP 300
@@ -38,7 +95,22 @@
 #endif
 
 
-/* Verification des parametres */
+/* =========================================
+   Modes de reference
+   ========================================= */
+
+#define REF_LIBRARY 1
+#define REF_NAIVE   2
+#define REF_HYBRID  3
+
+#ifndef REFERENCE_MODE
+#define REFERENCE_MODE REF_HYBRID
+#endif
+
+
+/* =========================================
+   Verification des parametres
+   ========================================= */
 
 #if MAT_DIM < 1
 #error "MAT_DIM doit etre strictement positif"
@@ -58,6 +130,10 @@
 
 #if BENCH_SAMPLES < 1
 #error "BENCH_SAMPLES doit etre strictement positif"
+#endif
+
+#if REFERENCE_MODE < REF_LIBRARY || REFERENCE_MODE > REF_HYBRID
+#error "Mode de reference invalide"
 #endif
 
 #endif

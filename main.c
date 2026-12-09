@@ -1,12 +1,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "config.h"
 #include "validation.h"
 #include "benchmark.h"
 
-
 int main(void)
 {
+#if REFERENCE_MODE != REF_NAIVE
+
     if (!valider_algorithmes()) {
 
         fprintf(stderr, "\nValidation echouee.\n");
@@ -16,6 +18,13 @@ int main(void)
 
     printf("\nValidation reussie.\n");
 
+#else
+
+    printf("\nATTENTION : reference naive uniquement.\n");
+
+    printf("Validation independante desactivee.\n");
+
+#endif
 
     if (!lancer_benchmarks()) {
 

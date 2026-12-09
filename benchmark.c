@@ -1,19 +1,15 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <stdint.h>
 #include <limits.h>
 
 #include "config.h"
 #include "algorithmes.h"
 #include "utilitaires.h"
-#include "reference.h"
+#include "reference_benchmark.h"
 #include "benchmark.h"
 #include "donnees.h"
-
 #include "chronometrage.h"
 
-
-/* Identification des operations */
 
 typedef enum {
     MV,
@@ -21,10 +17,6 @@ typedef enum {
     MM
 } Operation;
 
-
-
-
-/* Nom de l'operation */
 
 static const char *nom_operation(Operation op)
 {
@@ -45,24 +37,23 @@ static const char *nom_operation(Operation op)
 }
 
 
-
-
-/* Calcul de la reference FLINT */
-
 static int calculer_reference(Operation op, Donnees *d)
 {
     switch (op) {
 
         case MV:
-            return reference_matrice_vecteur(
+
+            return reference_bench_mv(
                 d->A, d->v, d->ref_vecteur);
 
         case VM:
-            return reference_vecteur_matrice(
+
+            return reference_bench_vm(
                 d->v, d->A, d->ref_vecteur);
 
         case MM:
-            return reference_matrice_matrice(
+
+            return reference_bench_mm(
                 d->A, d->B, d->ref_matrice);
 
         default:
@@ -71,31 +62,33 @@ static int calculer_reference(Operation op, Donnees *d)
 }
 
 
-/* Execution sans chronometrage */
-
 static void executer_operation(Operation op, Donnees *d)
 {
     switch (op) {
 
         case MV:
+
             produit_matrice_vecteur(
                 d->A, d->v, d->res_vecteur);
+
             break;
 
         case VM:
+
             produit_vecteur_matrice(
                 d->v, d->A, d->res_vecteur);
+
             break;
 
         case MM:
+
             produit_matrice_matrice(
                 d->A, d->B, d->res_matrice);
+
             break;
     }
 }
 
-
-/* Execution chronometree */
 
 static unsigned long long mesurer_operation(
     Operation op, Donnees *d)
@@ -116,7 +109,6 @@ static unsigned long long mesurer_operation(
 
             break;
 
-
         case VM:
 
             CHRONO_DEBUT(debut);
@@ -127,7 +119,6 @@ static unsigned long long mesurer_operation(
             CHRONO_FIN(fin);
 
             break;
-
 
         case MM:
 
@@ -140,7 +131,6 @@ static unsigned long long mesurer_operation(
 
             break;
 
-
         default:
             return ULLONG_MAX;
     }
@@ -148,8 +138,6 @@ static unsigned long long mesurer_operation(
     return fin - debut;
 }
 
-
-/* Validation C */
 
 static int verifier_resultat(Operation op, Donnees *d)
 {
@@ -172,8 +160,6 @@ static int verifier_resultat(Operation op, Donnees *d)
 }
 
 
-/* Benchmark d'une operation */
-
 static int benchmark_operation(Operation op, Donnees *d)
 {
     double somme_minima = 0.0;
@@ -181,22 +167,13 @@ static int benchmark_operation(Operation op, Donnees *d)
     unsigned long long minimum_global = ULLONG_MAX;
     unsigned long long maximum_minima = 0;
 
-
-    /* Reinitialisation de la graine */
-
     srand(BENCH_SEED);
 
     printf("\n=== %s ===\n", nom_operation(op));
 
-
     for (int e = 0; e < BENCH_SAMPLES; e++) {
 
-        /* Generation des donnees */
-
         generer_donnees(d);
-
-
-        /* Reference independante */
 
         if (!calculer_reference(op, d)) {
 
@@ -207,16 +184,10 @@ static int benchmark_operation(Operation op, Donnees *d)
             return 0;
         }
 
-
-        /* Chauffage des caches */
-
         for (int c = 0; c < BENCH_WARMUP; c++) {
 
             executer_operation(op, d);
         }
-
-
-        /* Mesures */
 
         unsigned long long minimum = ULLONG_MAX;
 
@@ -231,9 +202,6 @@ static int benchmark_operation(Operation op, Donnees *d)
             }
         }
 
-
-        /* Validation C */
-
         if (!verifier_resultat(op, d)) {
 
             fprintf(stderr,
@@ -243,10 +211,7 @@ static int benchmark_operation(Operation op, Donnees *d)
             return 0;
         }
 
-
-        /* Statistiques */
-
-        somme_minima += (double) minimum;
+        somme_minima += (double)minimum;
 
         if (minimum < minimum_global) {
 
@@ -258,18 +223,13 @@ static int benchmark_operation(Operation op, Donnees *d)
             maximum_minima = minimum;
         }
 
-
         printf("Echantillon %2d/%d : %llu TSC - OK\n",
                e + 1,
                BENCH_SAMPLES,
                minimum);
     }
 
-
-    /* Moyenne des minima */
-
     double moyenne = somme_minima / BENCH_SAMPLES;
-
 
     printf("\nMoyenne des minima : %.2f TSC\n", moyenne);
 
@@ -283,8 +243,6 @@ static int benchmark_operation(Operation op, Donnees *d)
 }
 
 
-/* Lancement de la campagne complete */
-
 int lancer_benchmarks(void)
 {
     Donnees *d = allouer_donnees();
@@ -296,22 +254,34 @@ int lancer_benchmarks(void)
         return 0;
     }
 
-
     printf("\n=== CAMPAGNE DE BENCHMARK ===\n");
 
-    printf("Dimension   : %d\n", MAT_DIM);
-    printf("Chauffage   : %d\n", BENCH_WARMUP);
-    printf("Repetitions : %d\n", BENCH_REPETITIONS);
-    printf("Echantillons: %d\n", BENCH_SAMPLES);
-    printf("Graine      : %d\n", BENCH_SEED);
+    printf("Type          : %s\n", NOM_TYPE);
+
+    printf("Taille type   : %zu octets\n",
+           sizeof(scalaire_t));
+
+    printf("Dimension     : %d\n", MAT_DIM);
+
+    printf("Memoire       : %.2f Kio\n",
+           sizeof(Donnees) / 1024.0);
+
+    printf("Chauffage     : %d\n", BENCH_WARMUP);
+
+    printf("Repetitions   : %d\n", BENCH_REPETITIONS);
+
+    printf("Echantillons  : %d\n", BENCH_SAMPLES);
+
+    printf("Graine        : %d\n", BENCH_SEED);
+
     printf("Chronometrage : %s\n", nom_chronometrage());
 
+    printf("Reference     : %s\n", nom_mode_reference());
 
     int succes =
         benchmark_operation(MV, d) &&
         benchmark_operation(VM, d) &&
         benchmark_operation(MM, d);
-
 
     liberer_donnees(d);
 
