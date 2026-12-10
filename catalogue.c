@@ -7,66 +7,134 @@
 
 
 /* =========================================
-   Adaptateurs des algorithmes naifs
+   GENERATION DES ADAPTATEURS
    ========================================= */
 
-static void adapter_mv_naif(Donnees *d)
-{
-    produit_matrice_vecteur(
-        d->A,
-        d->v,
-        d->res_vecteur
-    );
-}
+#define ADAPTATEUR_MV(nom, fonction)       \
+    static void nom(Donnees *d)           \
+    {                                    \
+        fonction(d->A,                   \
+                 d->v,                   \
+                 d->res_vecteur);         \
+    }
 
+#define ADAPTATEUR_VM(nom, fonction)       \
+    static void nom(Donnees *d)           \
+    {                                    \
+        fonction(d->v,                   \
+                 d->A,                   \
+                 d->res_vecteur);         \
+    }
 
-static void adapter_vm_naif(Donnees *d)
-{
-    produit_vecteur_matrice(
-        d->v,
-        d->A,
-        d->res_vecteur
-    );
-}
-
-
-static void adapter_mm_naif(Donnees *d)
-{
-    produit_matrice_matrice(
-        d->A,
-        d->B,
-        d->res_matrice
-    );
-}
+#define ADAPTATEUR_MM(nom, fonction)       \
+    static void nom(Donnees *d)           \
+    {                                    \
+        fonction(d->A,                   \
+                 d->B,                   \
+                 d->res_matrice);         \
+    }
 
 
 /* =========================================
-   Catalogue centralise
+   ADAPTATEURS NAIFS
+   ========================================= */
+
+ADAPTATEUR_MV(adapter_mv_naif, produit_matrice_vecteur)
+ADAPTATEUR_VM(adapter_vm_naif, produit_vecteur_matrice)
+ADAPTATEUR_MM(adapter_mm_naif, produit_matrice_matrice)
+
+
+/* =========================================
+   ADAPTATEURS MATRICE-VECTEUR
+   ========================================= */
+
+ADAPTATEUR_MV(adapter_mv_ji, mv_ji)
+ADAPTATEUR_MV(adapter_mv_acc, mv_accumulateur)
+
+
+/* =========================================
+   ADAPTATEURS VECTEUR-MATRICE
+   ========================================= */
+
+ADAPTATEUR_VM(adapter_vm_ji, vm_ji)
+ADAPTATEUR_VM(adapter_vm_acc, vm_accumulateur)
+ADAPTATEUR_VM(adapter_vm_trans, vm_transposee)
+
+
+/* =========================================
+   ADAPTATEURS MATRICE-MATRICE
+   ========================================= */
+
+ADAPTATEUR_MM(adapter_mm_ikj, mm_ikj)
+ADAPTATEUR_MM(adapter_mm_jik, mm_jik)
+ADAPTATEUR_MM(adapter_mm_jki, mm_jki)
+ADAPTATEUR_MM(adapter_mm_kij, mm_kij)
+ADAPTATEUR_MM(adapter_mm_kji, mm_kji)
+ADAPTATEUR_MM(adapter_mm_acc, mm_accumulateur)
+ADAPTATEUR_MM(adapter_mm_trans, mm_transposee)
+
+
+/* =========================================
+   CATALOGUE CENTRALISE
    ========================================= */
 
 const Algorithme catalogue[] = {
 
-    {
-        "mv_naif",
-        "Produit matrice-vecteur naif",
-        MV,
-        adapter_mv_naif
-    },
+    /* References naives : conserver en tete */
 
-    {
-        "vm_naif",
-        "Produit vecteur-matrice naif",
-        VM,
-        adapter_vm_naif
-    },
+    {"mv_naif", "Matrice-vecteur IJ",
+        MV, adapter_mv_naif},
 
-    {
-        "mm_naif",
-        "Produit matrice-matrice naif ijk",
-        MM,
-        adapter_mm_naif
-    }
+    {"vm_naif", "Vecteur-matrice IJ",
+        VM, adapter_vm_naif},
 
+    {"mm_naif", "Matrice-matrice IJK",
+        MM, adapter_mm_naif},
+
+
+    /* Matrice-vecteur */
+
+    {"mv_ji", "Matrice-vecteur JI",
+        MV, adapter_mv_ji},
+
+    {"mv_acc", "Matrice-vecteur accumulateur local",
+        MV, adapter_mv_acc},
+
+
+    /* Vecteur-matrice */
+
+    {"vm_ji", "Vecteur-matrice JI",
+        VM, adapter_vm_ji},
+
+    {"vm_acc", "Vecteur-matrice accumulateur local",
+        VM, adapter_vm_acc},
+
+    {"vm_trans", "Vecteur-matrice transposition",
+        VM, adapter_vm_trans},
+
+
+    /* Matrice-matrice */
+
+    {"mm_ikj", "Matrice-matrice IKJ",
+        MM, adapter_mm_ikj},
+
+    {"mm_jik", "Matrice-matrice JIK",
+        MM, adapter_mm_jik},
+
+    {"mm_jki", "Matrice-matrice JKI",
+        MM, adapter_mm_jki},
+
+    {"mm_kij", "Matrice-matrice KIJ",
+        MM, adapter_mm_kij},
+
+    {"mm_kji", "Matrice-matrice KJI",
+        MM, adapter_mm_kji},
+
+    {"mm_acc", "Matrice-matrice accumulateur local",
+        MM, adapter_mm_acc},
+
+    {"mm_trans", "Matrice-matrice transposition",
+        MM, adapter_mm_trans}
 };
 
 
@@ -75,7 +143,7 @@ const size_t taille_catalogue =
 
 
 /* =========================================
-   Identification des operations
+   IDENTIFICATION DES OPERATIONS
    ========================================= */
 
 const char *nom_operation(Operation op)
@@ -98,28 +166,24 @@ const char *nom_operation(Operation op)
 
 
 /* =========================================
-   Selection des algorithmes
+   SELECTION DES ALGORITHMES
    ========================================= */
 
 int algorithme_selectionne(const Algorithme *algo)
 {
     if (strcmp(ALGO_SELECTION, "all") == 0) {
-
         return 1;
     }
 
     if (strcmp(ALGO_SELECTION, "mv") == 0) {
-
         return algo->operation == MV;
     }
 
     if (strcmp(ALGO_SELECTION, "vm") == 0) {
-
         return algo->operation == VM;
     }
 
     if (strcmp(ALGO_SELECTION, "mm") == 0) {
-
         return algo->operation == MM;
     }
 
@@ -137,7 +201,6 @@ size_t nombre_algorithmes_selectionnes(void)
     for (size_t i = 0; i < taille_catalogue; i++) {
 
         if (algorithme_selectionne(&catalogue[i])) {
-
             nombre++;
         }
     }
@@ -147,7 +210,7 @@ size_t nombre_algorithmes_selectionnes(void)
 
 
 /* =========================================
-   Affichage du catalogue
+   AFFICHAGE DU CATALOGUE
    ========================================= */
 
 void afficher_catalogue(void)
