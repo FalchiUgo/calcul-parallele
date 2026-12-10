@@ -184,4 +184,30 @@
 #error "CSV_ENABLED doit valoir 0 ou 1"
 #endif
 
+/* =========================================================
+   CONFIGURATION SIMD
+   ========================================================= */
+
+#ifndef ENABLE_AVX512
+#define ENABLE_AVX512 0
+#endif
+
+#if ENABLE_AVX512 != 0 && ENABLE_AVX512 != 1
+#error "ENABLE_AVX512 doit valoir 0 ou 1"
+#endif
+
+#if ENABLE_AVX512
+
+    #if SCALAR_TYPE == TYPE_FLOAT
+        #define LARGEUR_AVX512 16
+    #else
+        #define LARGEUR_AVX512 8
+    #endif
+
+    #if MAT_DIM % LARGEUR_AVX512 != 0
+        #error "Dimension incompatible avec AVX-512"
+    #endif
+
+#endif
+
 #endif

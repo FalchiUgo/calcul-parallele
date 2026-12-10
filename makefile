@@ -1,16 +1,21 @@
 CC = gcc
 
-# ==========================================
-# Configuration generale
-# ==========================================
+# =========================================================
+# 1. PARAMETRES
+# =========================================================
 
 N ?= 2
 TYPE ?= int64
+
 OPT ?= -O0
 EXTRA ?=
+
+AVX512 ?= 0
+SCALAR_FLAGS ?=
+AVX512_FLAGS ?= -mavx512f -mavx512dq
+
 CHRONO ?= 1
 REFERENCE ?= hybrid
-
 ALGO ?= all
 
 CSV ?= 1
@@ -25,65 +30,49 @@ SAMPLES ?= 30
 SEED ?= 123
 
 
-# ==========================================
-# Selection du type
-# ==========================================
+# =========================================================
+# 2. TYPES NUMERIQUES
+# =========================================================
 
 ifeq ($(TYPE),int64)
-
     TYPE_ID = 1
     LIB_REFERENCE = -lflint
-
 else ifeq ($(TYPE),uint64)
-
     TYPE_ID = 2
     LIB_REFERENCE = -lflint
-
 else ifeq ($(TYPE),float)
-
     TYPE_ID = 3
     LIB_REFERENCE = -lopenblas
-
 else ifeq ($(TYPE),double)
-
     TYPE_ID = 4
     LIB_REFERENCE = -lopenblas
-
 else
-
-    $(error TYPE invalide : $(TYPE))
-
+    $(error Type numerique inconnu : $(TYPE))
 endif
 
 
-# ==========================================
-# Selection de la reference
-# ==========================================
+# =========================================================
+# 3. MODE DE REFERENCE
+# =========================================================
 
 ifeq ($(REFERENCE),library)
-
     REFERENCE_ID = 1
-
 else ifeq ($(REFERENCE),naive)
-
     REFERENCE_ID = 2
-
 else ifeq ($(REFERENCE),hybrid)
-
     REFERENCE_ID = 3
-
 else
-
-    $(error REFERENCE invalide : $(REFERENCE))
-
+    $(error Mode de reference inconnu : $(REFERENCE))
 endif
 
 
-# ==========================================
-# Options de compilation
-# ==========================================
+# =========================================================
+# 4. OPTIONS DE COMPILATION
+# =========================================================
 
 CFLAGS = -std=c99 -Wall -Wextra -pedantic $(OPT) $(EXTRA)
+
+OPTIONS_DESCRIPTION = $(EXTRA) scalar=$(SCALAR_FLAGS) avx512=$(AVX512) avx512_flags=$(AVX512_FLAGS)
 
 CPPFLAGS = -DMAT_DIM=$(N) \
            -DSCALAR_TYPE=$(TYPE_ID) \
@@ -95,39 +84,41 @@ CPPFLAGS = -DMAT_DIM=$(N) \
            -DBENCH_SAMPLES=$(SAMPLES) \
            -DBENCH_SEED=$(SEED) \
            -DCHRONO_MODE=$(CHRONO) \
+           -DENABLE_AVX512=$(AVX512) \
            -DALGO_SELECTION='"$(ALGO)"' \
            -DNOM_COMPILATEUR='"$(CC)"' \
            -DNOM_OPTIMISATION='"$(OPT)"' \
-           -DOPTIONS_SUPPLEMENTAIRES='"$(EXTRA)"' \
+           -DOPTIONS_SUPPLEMENTAIRES='"$(OPTIONS_DESCRIPTION)"' \
            -DCSV_ENABLED=$(CSV) \
            -DCSV_PATH='"$(OUTPUT)"'
 
 LDLIBS = $(LIB_REFERENCE) -lm
 
 
-# ==========================================
-# Identification de la configuration
-# ==========================================
+# =========================================================
+# 5. IDENTIFIANT DE CONFIGURATION
+# =========================================================
 
-CONFIG_ID := $(shell printf '%s\n' '$(CC)' '$(CFLAGS)' '$(CPPFLAGS)' '$(LDLIBS)' | sha256sum | cut -c1-16)
+CONFIG_ID := $(shell printf '%s\n' \
+    "$(CC)" "$(CFLAGS)" "$(N)" "$(TYPE)" \
+    "$(REFERENCE)" "$(CHRONO)" "$(ALGO)" \
+    "$(CSV)" "$(OUTPUT)" \
+    "$(VALIDATION_SAMPLES)" "$(VALIDATION_SEED)" \
+    "$(WARMUP)" "$(REPETITIONS)" "$(SAMPLES)" "$(SEED)" \
+    "$(LDLIBS)" "$(AVX512)" \
+    "$(SCALAR_FLAGS)" "$(AVX512_FLAGS)" \
+    | sha256sum | cut -c1-16)
 
 CPPFLAGS += -DIDENTIFIANT_CONFIG='"$(CONFIG_ID)"'
 
 
-# ==========================================
-# Repertoires
-# ==========================================
+# =========================================================
+# 6. FICHIERS
+# =========================================================
 
 BUILD_DIR = build/$(TYPE)_N$(N)_$(CONFIG_ID)
-
 BIN_DIR = bin
-
 TARGET = $(BIN_DIR)/test_calcul
-
-
-# ==========================================
-# Sources
-# ==========================================
 
 SOURCES = main.c \
           algorithmes.c \
@@ -140,14 +131,17 @@ SOURCES = main.c \
           catalogue.c \
           resultats.c
 
-OBJECTS = $(SOURCES:%.c=$(BUILD_DIR)/%.o)
+ifeq ($(AVX512),1)
+    SOURCES += simd_avx512.c
+endif
 
+OBJECTS = $(SOURCES:%.c=$(BUILD_DIR)/%.o)
 DEPS = $(OBJECTS:.o=.d)
 
 
-# ==========================================
-# Compilation
-# ==========================================
+# =========================================================
+# 7. COMPILATION
+# =========================================================
 
 .PHONY: all run list clean info FORCE
 
@@ -156,11 +150,30 @@ all: $(TARGET)
 $(TARGET): $(OBJECTS) FORCE | $(BIN_DIR)
 	$(CC) $(CFLAGS) $(OBJECTS) -o $@ $(LDLIBS)
 
+
+# Algorithmes classiques
+
+$(BUILD_DIR)/algorithmes.o: algorithmes.c | $(BUILD_DIR)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(SCALAR_FLAGS) -MMD -MP -c $< -o $@
+
+
+# Algorithmes AVX-512
+
+$(BUILD_DIR)/simd_avx512.o: simd_avx512.c | $(BUILD_DIR)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(AVX512_FLAGS) -MMD -MP -c $< -o $@
+
+
+# Comparaison numerique sans fast-math
+
 $(BUILD_DIR)/utilitaires.o: utilitaires.c | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fno-fast-math -MMD -MP -c $< -o $@
 
+
+# Autres modules
+
 $(BUILD_DIR)/%.o: %.c | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
+
 
 $(BUILD_DIR):
 	mkdir -p "$@"
@@ -169,9 +182,9 @@ $(BIN_DIR):
 	mkdir -p "$@"
 
 
-# ==========================================
-# Execution
-# ==========================================
+# =========================================================
+# 8. EXECUTION
+# =========================================================
 
 run: all
 	mkdir -p "$(dir $(OUTPUT))"
@@ -181,35 +194,33 @@ list: all
 	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 ./$(TARGET) --list
 
 
-# ==========================================
-# Informations
-# ==========================================
+# =========================================================
+# 9. INFORMATIONS
+# =========================================================
 
 info:
-	@echo "Compilateur          : $(CC)"
-	@echo "Dimension            : $(N)"
-	@echo "Type                 : $(TYPE)"
-	@echo "Optimisation         : $(OPT)"
-	@echo "Options              : $(EXTRA)"
-	@echo "Algorithmes          : $(ALGO)"
-	@echo "Reference            : $(REFERENCE)"
-	@echo "Chronometrage        : $(CHRONO)"
-	@echo "Validation           : $(VALIDATION_SAMPLES)"
-	@echo "Graine validation    : $(VALIDATION_SEED)"
-	@echo "Chauffage            : $(WARMUP)"
-	@echo "Repetitions          : $(REPETITIONS)"
-	@echo "Echantillons         : $(SAMPLES)"
-	@echo "Graine benchmark     : $(SEED)"
-	@echo "Export CSV           : $(CSV)"
-	@echo "Fichier CSV          : $(OUTPUT)"
-	@echo "Bibliotheque         : $(LIB_REFERENCE)"
-	@echo "Configuration        : $(CONFIG_ID)"
-	@echo "Repertoire           : $(BUILD_DIR)"
+	@echo "Configuration : $(CONFIG_ID)"
+	@echo "Compilateur   : $(CC)"
+	@echo "Dimension     : $(N)"
+	@echo "Type          : $(TYPE)"
+	@echo "Optimisation  : $(OPT)"
+	@echo "Extra         : $(EXTRA)"
+	@echo "Scalaire      : $(SCALAR_FLAGS)"
+	@echo "AVX512        : $(AVX512)"
+	@echo "Options AVX   : $(AVX512_FLAGS)"
+	@echo "Reference     : $(REFERENCE)"
+	@echo "Algorithme    : $(ALGO)"
+	@echo "Chronometrage : $(CHRONO)"
+	@echo "Chauffage     : $(WARMUP)"
+	@echo "Repetitions   : $(REPETITIONS)"
+	@echo "Echantillons  : $(SAMPLES)"
+	@echo "Graine        : $(SEED)"
+	@echo "Sortie        : $(OUTPUT)"
 
 
-# ==========================================
-# Nettoyage
-# ==========================================
+# =========================================================
+# 10. NETTOYAGE ET DEPENDANCES
+# =========================================================
 
 clean:
 	rm -rf build bin

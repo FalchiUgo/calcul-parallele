@@ -4,6 +4,9 @@
 #include "catalogue.h"
 #include "algorithmes.h"
 #include "config.h"
+#if ENABLE_AVX512
+#include "simd_avx512.h"
+#endif
 
 
 /* =========================================
@@ -73,6 +76,22 @@ ADAPTATEUR_MM(adapter_mm_kji, mm_kji)
 ADAPTATEUR_MM(adapter_mm_acc, mm_accumulateur)
 ADAPTATEUR_MM(adapter_mm_trans, mm_transposee)
 
+/* =========================================
+   ADAPTATEURS SIMD
+   ========================================= */
+
+#if ENABLE_AVX512
+
+ADAPTATEUR_MV(adapter_mv_avx512, mv_avx512)
+
+ADAPTATEUR_VM(adapter_vm_avx512, vm_avx512)
+
+ADAPTATEUR_MM(adapter_mm_avx512, mm_avx512)
+
+ADAPTATEUR_MM(adapter_mm_trans_avx512, mm_trans_avx512)
+
+#endif
+
 
 /* =========================================
    CATALOGUE CENTRALISE
@@ -134,7 +153,39 @@ const Algorithme catalogue[] = {
         MM, adapter_mm_acc},
 
     {"mm_trans", "Matrice-matrice transposition",
-        MM, adapter_mm_trans}
+        MM, adapter_mm_trans},
+    
+    #if ENABLE_AVX512
+
+    {
+        "mv_avx512",
+        "Matrice-vecteur AVX-512",
+        MV,
+        adapter_mv_avx512
+    },
+
+    {
+        "vm_avx512",
+        "Vecteur-matrice AVX-512",
+        VM,
+        adapter_vm_avx512
+    },
+
+    {
+        "mm_avx512",
+        "Matrice-matrice IKJ AVX-512",
+        MM,
+        adapter_mm_avx512
+    },
+
+    {
+        "mm_trans_avx512",
+        "Matrice-matrice transposee AVX-512",
+        MM,
+        adapter_mm_trans_avx512
+    },
+
+#endif
 };
 
 
