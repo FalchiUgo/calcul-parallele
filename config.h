@@ -210,4 +210,30 @@
 
 #endif
 
+/* =========================================================
+   CONFIGURATION OPENMP SIMD
+   ========================================================= */
+
+#ifndef ENABLE_OPENMP_SIMD
+#define ENABLE_OPENMP_SIMD 0
+#endif
+
+#if ENABLE_OPENMP_SIMD != 0 && ENABLE_OPENMP_SIMD != 1
+#error "ENABLE_OPENMP_SIMD doit valoir 0 ou 1"
+#endif
+
+#if ENABLE_OPENMP_SIMD
+
+    #if SCALAR_TYPE == TYPE_FLOAT
+        #define LARGEUR_OPENMP 16
+    #else
+        #define LARGEUR_OPENMP 8
+    #endif
+
+    #if MAT_DIM % LARGEUR_OPENMP != 0
+        #error "Dimension incompatible avec notre etude SIMD"
+    #endif
+
+#endif
+
 #endif

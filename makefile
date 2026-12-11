@@ -14,6 +14,10 @@ AVX512 ?= 0
 SCALAR_FLAGS ?=
 AVX512_FLAGS ?= -mavx512f -mavx512dq
 
+OPENMP_SIMD ?= 0
+
+OPENMP_FLAGS ?= -fopenmp-simd -mavx512f -mavx512dq -mprefer-vector-width=512
+
 CHRONO ?= 1
 REFERENCE ?= hybrid
 ALGO ?= all
@@ -72,7 +76,12 @@ endif
 
 CFLAGS = -std=c99 -Wall -Wextra -pedantic $(OPT) $(EXTRA)
 
-OPTIONS_DESCRIPTION = $(EXTRA) scalar=$(SCALAR_FLAGS) avx512=$(AVX512) avx512_flags=$(AVX512_FLAGS)
+OPTIONS_DESCRIPTION = $(EXTRA) \
+    scalar=$(SCALAR_FLAGS) \
+    avx512=$(AVX512) \
+    avx512_flags=$(AVX512_FLAGS) \
+    openmp=$(OPENMP_SIMD) \
+    openmp_flags=$(OPENMP_FLAGS)
 
 CPPFLAGS = -DMAT_DIM=$(N) \
            -DSCALAR_TYPE=$(TYPE_ID) \
@@ -90,6 +99,7 @@ CPPFLAGS = -DMAT_DIM=$(N) \
            -DNOM_OPTIMISATION='"$(OPT)"' \
            -DOPTIONS_SUPPLEMENTAIRES='"$(OPTIONS_DESCRIPTION)"' \
            -DCSV_ENABLED=$(CSV) \
+           -DENABLE_OPENMP_SIMD=$(OPENMP_SIMD) \
            -DCSV_PATH='"$(OUTPUT)"'
 
 LDLIBS = $(LIB_REFERENCE) -lm
@@ -107,6 +117,7 @@ CONFIG_ID := $(shell printf '%s\n' \
     "$(WARMUP)" "$(REPETITIONS)" "$(SAMPLES)" "$(SEED)" \
     "$(LDLIBS)" "$(AVX512)" \
     "$(SCALAR_FLAGS)" "$(AVX512_FLAGS)" \
+    "$(OPENMP_SIMD)" "$(OPENMP_FLAGS)" \
     | sha256sum | cut -c1-16)
 
 CPPFLAGS += -DIDENTIFIANT_CONFIG='"$(CONFIG_ID)"'
@@ -133,6 +144,9 @@ SOURCES = main.c \
 
 ifeq ($(AVX512),1)
     SOURCES += simd_avx512.c
+endif
+ifeq ($(OPENMP_SIMD),1)
+    SOURCES += simd_openmp.c
 endif
 
 OBJECTS = $(SOURCES:%.c=$(BUILD_DIR)/%.o)
@@ -161,6 +175,10 @@ $(BUILD_DIR)/algorithmes.o: algorithmes.c | $(BUILD_DIR)
 
 $(BUILD_DIR)/simd_avx512.o: simd_avx512.c | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(AVX512_FLAGS) -MMD -MP -c $< -o $@
+
+# Algorithmes OPENMP
+$(BUILD_DIR)/simd_openmp.o: simd_openmp.c | $(BUILD_DIR)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(OPENMP_FLAGS) -MMD -MP -c $< -o $@
 
 
 # Comparaison numerique sans fast-math
@@ -208,6 +226,8 @@ info:
 	@echo "Scalaire      : $(SCALAR_FLAGS)"
 	@echo "AVX512        : $(AVX512)"
 	@echo "Options AVX   : $(AVX512_FLAGS)"
+    @echo "OpenMP SIMD   : $(OPENMP_SIMD)"
+	@echo "Options OMP   : $(OPENMP_FLAGS)"
 	@echo "Reference     : $(REFERENCE)"
 	@echo "Algorithme    : $(ALGO)"
 	@echo "Chronometrage : $(CHRONO)"

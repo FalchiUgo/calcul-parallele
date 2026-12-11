@@ -7,6 +7,9 @@
 #if ENABLE_AVX512
 #include "simd_avx512.h"
 #endif
+#if ENABLE_OPENMP_SIMD
+#include "simd_openmp.h"
+#endif
 
 
 /* =========================================
@@ -89,6 +92,14 @@ ADAPTATEUR_VM(adapter_vm_avx512, vm_avx512)
 ADAPTATEUR_MM(adapter_mm_avx512, mm_avx512)
 
 ADAPTATEUR_MM(adapter_mm_trans_avx512, mm_trans_avx512)
+
+#endif
+
+#if ENABLE_OPENMP_SIMD
+
+ADAPTATEUR_MV(adapter_mv_omp, mv_omp)
+ADAPTATEUR_VM(adapter_vm_omp, vm_omp)
+ADAPTATEUR_MM(adapter_mm_omp, mm_omp)
 
 #endif
 
@@ -183,6 +194,30 @@ const Algorithme catalogue[] = {
         "Matrice-matrice transposee AVX-512",
         MM,
         adapter_mm_trans_avx512
+    },
+
+#endif,
+#if ENABLE_OPENMP_SIMD
+
+    {
+        "mv_omp",
+        "Matrice-vecteur OpenMP SIMD",
+        MV,
+        adapter_mv_omp
+    },
+
+    {
+        "vm_omp",
+        "Vecteur-matrice OpenMP SIMD",
+        VM,
+        adapter_vm_omp
+    },
+
+    {
+        "mm_omp",
+        "Matrice-matrice IKJ OpenMP SIMD",
+        MM,
+        adapter_mm_omp
     },
 
 #endif
