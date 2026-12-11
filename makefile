@@ -248,3 +248,71 @@ clean:
 -include $(DEPS)
 
 FORCE:
+
+
+# ============================================================
+# CAMPAGNES EXPERIMENTALES
+# ============================================================
+
+DIMENSIONS ?= 32 64 128
+TYPES ?= int64 uint64 float double
+PROFILS ?= O0 O1 O2 O3 Ofast unroll novec native
+OPERATIONS ?= mv vm mm
+
+SELECTION ?= principal
+
+.PHONY: campagne
+
+campagne:
+	@set -e; \
+	for dim in $(DIMENSIONS); do \
+	    for profil in $(PROFILS); do \
+	        for type in $(TYPES); do \
+	            opt=""; \
+	            extra=""; \
+	            scalar=""; \
+	            case "$$profil" in \
+	                O0) opt="-O0" ;; \
+	                O1) opt="-O1" ;; \
+	                O2) opt="-O2" ;; \
+	                O3) opt="-O3" ;; \
+	                Ofast) opt="-Ofast" ;; \
+	                unroll) \
+	                    opt="-O3"; \
+	                    extra="-funroll-all-loops" ;; \
+	                novec) \
+	                    opt="-O3"; \
+	                    scalar="-fno-tree-vectorize" ;; \
+	                native) \
+	                    opt="-O3"; \
+	                    extra="-march=native" ;; \
+	                *) \
+	                    echo "Profil inconnu : $$profil"; \
+	                    exit 1 ;; \
+	            esac; \
+	            for operation in $(OPERATIONS); do \
+	                selection="$$operation"; \
+	                if [ "$(SELECTION)" = "principal" ]; then \
+	                    selection="$${operation}_principal"; \
+	                fi; \
+	                echo ""; \
+	                echo "======================================"; \
+	                echo "DATE        : $$(date)"; \
+	                echo "TYPE        : $$type"; \
+	                echo "DIMENSION   : $$dim"; \
+	                echo "PROFIL      : $$profil"; \
+	                echo "SELECTION   : $$selection"; \
+	                echo "CHAUFFAGES  : $(WARMUP)"; \
+	                echo "REPETITIONS : $(REPETITIONS)"; \
+	                echo "======================================"; \
+	                time $(MAKE) run \
+	                    TYPE=$$type \
+	                    N=$$dim \
+	                    OPT="$$opt" \
+	                    EXTRA="$$extra" \
+	                    SCALAR_FLAGS="$$scalar" \
+	                    ALGO="$$selection"; \
+	            done; \
+	        done; \
+	    done; \
+	done

@@ -255,28 +255,61 @@ const char *nom_operation(Operation op)
    SELECTION DES ALGORITHMES
    ========================================= */
 
+static int algorithme_principal(const Algorithme *algo)
+{
+    const char *exclus[] = {
+        "vm_acc",
+        "mm_acc",
+        "mm_jik",
+        "mm_kij",
+        "mm_jki",
+        "mm_kji"
+    };
+
+    size_t nombre_exclus =
+        sizeof(exclus) / sizeof(exclus[0]);
+
+    for (size_t i = 0; i < nombre_exclus; i++)
+    {
+        if (strcmp(algo->identifiant, exclus[i]) == 0)
+            return 0;
+    }
+
+    return 1;
+}
+
+
 int algorithme_selectionne(const Algorithme *algo)
 {
-    if (strcmp(ALGO_SELECTION, "all") == 0) {
+    if (strcmp(ALGO_SELECTION, "all") == 0)
         return 1;
-    }
 
-    if (strcmp(ALGO_SELECTION, "mv") == 0) {
+    if (strcmp(ALGO_SELECTION, "principal") == 0)
+        return algorithme_principal(algo);
+
+    if (strcmp(ALGO_SELECTION, "mv_principal") == 0)
+        return algo->operation == MV
+            && algorithme_principal(algo);
+
+    if (strcmp(ALGO_SELECTION, "vm_principal") == 0)
+        return algo->operation == VM
+            && algorithme_principal(algo);
+
+    if (strcmp(ALGO_SELECTION, "mm_principal") == 0)
+        return algo->operation == MM
+            && algorithme_principal(algo);
+
+    if (strcmp(ALGO_SELECTION, "mv") == 0)
         return algo->operation == MV;
-    }
 
-    if (strcmp(ALGO_SELECTION, "vm") == 0) {
+    if (strcmp(ALGO_SELECTION, "vm") == 0)
         return algo->operation == VM;
-    }
 
-    if (strcmp(ALGO_SELECTION, "mm") == 0) {
+    if (strcmp(ALGO_SELECTION, "mm") == 0)
         return algo->operation == MM;
-    }
 
-    return strcmp(
-        ALGO_SELECTION,
-        algo->identifiant
-    ) == 0;
+    return strcmp(ALGO_SELECTION,
+                  algo->identifiant) == 0;
 }
 
 

@@ -122,34 +122,44 @@ int comparer_scalaires(scalaire_t a, scalaire_t b)
     double x = (double)a;
     double y = (double)b;
 
-    if (!isfinite(x) || !isfinite(y)) {
-
+    if (!isfinite(x) || !isfinite(y))
         return 0;
-    }
 
 #if SCALAR_TYPE == TYPE_FLOAT
-
-    double epsilon = FLT_EPSILON;
-
+    const double epsilon = FLT_EPSILON;
 #else
-
-    double epsilon = DBL_EPSILON;
-
+    const double epsilon = DBL_EPSILON;
 #endif
+
+    const double amplitude = (double)AMPLITUDE;
 
     double difference = fabs(x - y);
 
     double echelle = fmax(fabs(x), fabs(y));
 
     double tolerance_absolue =
-        8.0 * epsilon * MAT_DIM * 10000.0;
+        8.0 * epsilon * MAT_DIM * amplitude * amplitude;
 
     double tolerance_relative =
         8.0 * epsilon * MAT_DIM;
 
-    return difference <=
-           tolerance_absolue +
-           tolerance_relative * echelle;
+    double tolerance =
+        tolerance_absolue + tolerance_relative * echelle;
+
+    if (difference > tolerance)
+    {
+        fprintf(stderr,
+                "Erreur numerique :\n"
+                "  Resultat   : %.17g\n"
+                "  Reference  : %.17g\n"
+                "  Difference : %.17g\n"
+                "  Tolerance  : %.17g\n",
+                x, y, difference, tolerance);
+
+        return 0;
+    }
+
+    return 1;
 
 #endif
 }

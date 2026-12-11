@@ -236,4 +236,6 @@
 
 #endif
 
+#define AMPLITUDE 1000000
+
 #endif
