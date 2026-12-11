@@ -12,13 +12,30 @@
 
 scalaire_t random_scalaire(void)
 {
-#if SCALAR_TYPE == TYPE_UINT64
+#if SCALAR_TYPE == TYPE_INT64
 
-    return (scalaire_t)(rand() % 101);
+    return (scalaire_t)(rand() % 2000001) - 1000000;
 
-#else
+#elif SCALAR_TYPE == TYPE_UINT64
 
-    return (scalaire_t)((rand() % 201) - 100);
+    return (scalaire_t)(rand() % 1000001);
+
+#elif SCALAR_TYPE == TYPE_FLOAT
+
+    double u = (double)rand() / RAND_MAX;
+
+    return (float)(2000000.0 * u - 1000000.0);
+
+#elif SCALAR_TYPE == TYPE_DOUBLE
+
+    uint64_t a = (uint64_t)rand() & 0x7FFFFFF;
+    uint64_t b = (uint64_t)rand() & 0x3FFFFFF;
+
+    uint64_t r = (a << 26) | b;
+
+    double u = (double)r / 9007199254740992.0;
+
+    return 2000000.0 * u - 1000000.0;
 
 #endif
 }
