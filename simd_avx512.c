@@ -52,16 +52,14 @@
 #endif
 
 
-/* 2. VERIFICATION DE LA DIMENSION */
+/* VERIFICATION DE LA DIMENSION */
 
 #if MAT_DIM % SIMD_WIDTH != 0
     #error "MAT_DIM doit etre un multiple de SIMD_WIDTH"
 #endif
 
 
-/* =========================================================
-   3. FONCTIONS D'INITIALISATION
-   ========================================================= */
+/* FONCTIONS D'INITIALISATION */
 
 static void initialiser_vecteur_simd(
     scalaire_t v[MAT_DIM])

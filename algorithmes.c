@@ -3,9 +3,7 @@
 #include "algorithmes.h"
 
 
-/* =========================================
-   1. FONCTIONS INTERNES
-   ========================================= */
+/* FONCTIONS INTERNES */
 
 static void initialiser_vecteur(
     scalaire_t v[MAT_DIM])
@@ -39,9 +37,7 @@ static void transposer(
 }
 
 
-/* =========================================
-   2. ALGORITHMES NAIFS
-   ========================================= */
+/* ALGORITHMES NAIFS */
 
 
 /* Matrice-vecteur : IJ */
@@ -101,7 +97,7 @@ void produit_matrice_matrice(
 
 
 /* =========================================
-   3. PERMUTATIONS DES BOUCLES
+   PERMUTATIONS DES BOUCLES
    ========================================= */
 
 

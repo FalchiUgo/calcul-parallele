@@ -1,8 +1,6 @@
 #include "simd_openmp.h"
 
-/* =========================================================
-   1. PRODUIT MATRICE-VECTEUR OPENMP SIMD
-   ========================================================= */
+/*  PRODUIT MATRICE-VECTEUR OPENMP SIMD */
 
 void mv_omp(
     scalaire_t M[MAT_DIM][MAT_DIM],
@@ -25,9 +23,7 @@ void mv_omp(
 }
 
 
-/* =========================================================
-   2. PRODUIT VECTEUR-MATRICE OPENMP SIMD
-   ========================================================= */
+/* PRODUIT VECTEUR-MATRICE OPENMP SIMD */
 
 void vm_omp(
     scalaire_t v[MAT_DIM],
@@ -53,9 +49,7 @@ void vm_omp(
 }
 
 
-/* =========================================================
-   3. PRODUIT MATRICE-MATRICE OPENMP SIMD IKJ
-   ========================================================= */
+/* PRODUIT MATRICE-MATRICE OPENMP SIMD IKJ */
 
 void mm_omp(
     scalaire_t A[MAT_DIM][MAT_DIM],
